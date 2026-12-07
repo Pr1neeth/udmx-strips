@@ -32,25 +32,25 @@ def test_typo_suggestion():
 def test_set_strip_channels():
     dev = DummyDevice()
     DMXStrips(device=dev).set_strip(3, "blue")
-    assert dev.writes == [(7, [0, 0, 255])]
+    assert dev.writes == [(7, [255, 0, 0])]
 
 
 def test_set_all_single_transfer():
     dev = DummyDevice()
     DMXStrips(device=dev).set_all("red")
-    assert dev.writes == [(1, [255, 0, 0] * 6)]
+    assert dev.writes == [(1, [0, 255, 0] * 6)]
 
 
 def test_start_channel_and_brightness():
     dev = DummyDevice()
     DMXStrips(device=dev, start_channel=17, brightness=0.5).set_strip(1, "red")
-    assert dev.writes == [(17, [128, 0, 0])]
+    assert dev.writes == [(17, [0, 128, 0])]
 
 
 def test_set_colors():
     dev = DummyDevice()
     DMXStrips(device=dev, num_strips=4).set_colors(["red", "green"], first_strip=2)
-    assert dev.writes == [(4, [255, 0, 0, 0, 255, 0])]
+    assert dev.writes == [(4, [0, 255, 0, 0, 0, 255])]
 
 
 def test_blackout_and_validation():
@@ -69,14 +69,19 @@ def test_strip_spec():
     assert parse_strip_spec("all", 6) == [1, 2, 3, 4, 5, 6]
 
 
-def test_cli_dry_run(capsys):
+def test_cli_dry_run(capsys, monkeypatch):
+    monkeypatch.delenv("UDMX_COLOR_ORDER", raising=False)
+    monkeypatch.delenv("UDMX_START_CHANNEL", raising=False)
     assert main(["--dry-run", "red"]) == 0
     out = capsys.readouterr().out
     assert "CH1+18" in out and "all strips" in out
+    assert out.splitlines()[0].split()[2:] == ["0", "255", "0"] * 6
     assert main(["--dry-run", "-s", "2", "-b", "50", "blue"]) == 0
     assert "CH4+3" in capsys.readouterr().out
     assert main(["--dry-run", "--strips", "4", "red", "green", "blue"]) == 0
-    assert "CH1+9" in capsys.readouterr().out
+    assert capsys.readouterr().out.splitlines()[0].split() == [
+        "[dry-run]", "CH1+9:", "0", "255", "0", "0", "0", "255", "255", "0", "0",
+    ]
 
 
 def test_cli_errors():
@@ -85,15 +90,10 @@ def test_cli_errors():
     assert e.value.code == 2
 
 
-def test_color_order_brg():
+def test_color_order_rgb_override():
     dev = DummyDevice()
-    s = DMXStrips(device=dev, color_order="brg")
-    s.set_strip(1, "red")      # red must land on channel 2
-    s.set_strip(1, "blue")     # blue on channel 1
-    s.set_strip(1, "green")    # green on channel 3
-    assert dev.writes == [(1, [0, 255, 0]), (1, [255, 0, 0]), (1, [0, 0, 255])]
-    s.set_all("red")
-    assert dev.writes[-1] == (1, [0, 255, 0] * 6)
+    DMXStrips(device=dev, color_order="rgb").set_colors(["red", "green", "blue"])
+    assert dev.writes == [(1, [255, 0, 0, 0, 255, 0, 0, 0, 255])]
 
 
 def test_bad_color_order():
@@ -101,7 +101,10 @@ def test_bad_color_order():
         DMXStrips(device=DummyDevice(), color_order="RRG")
 
 
-def test_cli_order(capsys):
+def test_cli_order(capsys, monkeypatch):
+    monkeypatch.setenv("UDMX_COLOR_ORDER", "RGB")
+    assert main(["--dry-run", "-s", "1", "red"]) == 0
+    assert "255   0   0" in capsys.readouterr().out
     assert main(["--dry-run", "--order", "BRG", "-s", "1", "red"]) == 0
     assert "  0 255   0" in capsys.readouterr().out
     with pytest.raises(SystemExit):

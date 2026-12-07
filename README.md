@@ -50,17 +50,19 @@ hex (`#f80`, `#ff8800`) or decimal `R,G,B`.
 
 Exit codes: `0` ok, `1` device/hardware error, `2` bad arguments.
 
-## Wrong colors? Set the color order
+## Decoder channel order
 
-Decoders differ in which color each channel carries. If `dmx red` shows blue, `dmx blue` shows green and `dmx green` shows red, the decoder is **BRG**:
+The default order is **BRG**. Each strip takes blue, red, and green on its three consecutive DMX channels. Enter color values as `R,G,B`.
+
+For a decoder with red, green, and blue channels in that order, select `RGB`.
 
 ```bash
-dmx --order brg red                     # one command
-export UDMX_COLOR_ORDER=brg             # Linux/macOS: add to ~/.bashrc to keep it
-setx UDMX_COLOR_ORDER brg               # Windows: then open a new terminal
+dmx --order RGB red                     # one command
+export UDMX_COLOR_ORDER=RGB             # Linux/macOS shell
+setx UDMX_COLOR_ORDER RGB               # Windows, then open a new terminal
 ```
 
-In Python: `DMXStrips(color_order="BRG")`. Letters are the color on channel 1, 2, 3 in that order (default `RGB`).
+In Python, pass `DMXStrips(color_order="RGB")` for the same decoder.
 
 ## Python library
 
@@ -82,7 +84,7 @@ Other pieces: `parse_color("#ff8800") -> (255, 136, 0, 0)`, `UDMX` (raw channel 
 from udmx_strips import DMXStrips, DummyDevice
 dev = DummyDevice()
 DMXStrips(device=dev).set_strip(3, "blue")
-print(dev.writes)        # [(7, [0, 0, 255])]
+print(dev.writes)        # [(7, [255, 0, 0])]
 ```
 
 ## Tests

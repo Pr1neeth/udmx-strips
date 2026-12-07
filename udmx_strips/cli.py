@@ -6,7 +6,7 @@ import sys
 from typing import List, Optional
 
 from .colors import ColorError, NAMED_COLORS, parse_color
-from .controller import CHANNELS_PER_STRIP, DMXStrips
+from .controller import CHANNELS_PER_STRIP, DEFAULT_COLOR_ORDER, DMXStrips
 from .device import DummyDevice, UDMX, UDMXError
 
 EXAMPLES = """\
@@ -19,7 +19,7 @@ examples:
   dmx -s 1,3,5-6 green         strips 1, 3, 5 and 6
   dmx red green blue           strips 1, 2, 3 get their own colors
   dmx off                      turn everything off
-  dmx --order brg red          decoder channels are blue,red,green
+  dmx --order RGB red          decoder channels are red,green,blue
   dmx --list-colors            show named colors
 """
 
@@ -72,10 +72,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--start-channel", type=int, metavar="CH",
                    default=int(os.environ.get("UDMX_START_CHANNEL", "1")),
                    help="decoder DMX address (default 1, or $UDMX_START_CHANNEL)")
-    p.add_argument("--order", metavar="RGB",
-                   default=os.environ.get("UDMX_COLOR_ORDER", "RGB"),
-                   help="decoder channel color order, e.g. BRG "
-                        "(default RGB, or $UDMX_COLOR_ORDER)")
+    p.add_argument("--order", metavar="ORDER",
+                   default=os.environ.get("UDMX_COLOR_ORDER", DEFAULT_COLOR_ORDER),
+                   help=f"decoder channel order (default {DEFAULT_COLOR_ORDER}, "
+                        "or $UDMX_COLOR_ORDER)")
     p.add_argument("--dry-run", action="store_true",
                    help="print the DMX data instead of using the hardware")
     p.add_argument("-q", "--quiet", action="store_true",

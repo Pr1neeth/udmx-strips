@@ -6,11 +6,12 @@ from .colors import ColorLike, RGB, parse_color, scale_color
 from .device import UDMX
 
 CHANNELS_PER_STRIP = 3
+DEFAULT_COLOR_ORDER = "BRG"
 
 
 class DMXStrips:
     """
-    Control N RGB strips laid out as consecutive DMX channels (R,G,B each).
+    Control N RGB strips with three consecutive DMX channels per strip.
 
         with DMXStrips() as strips:
             strips.set_all("red")
@@ -21,14 +22,14 @@ class DMXStrips:
     num_strips and start_channel must match your decoder (its DMX address and
     how many outputs it has). brightness (0.0-1.0) scales everything sent.
 
-    color_order says which color each decoder channel carries, in channel
-    order. "RGB" (default) means channel 1=red, 2=green, 3=blue. If red shows
-    up as blue, green as red and blue as green, your decoder is "BRG".
+    color_order gives the physical channel order for each strip. The default
+    "BRG" assigns the first channel to blue, the second to red and the third
+    to green. Pass "RGB" for a decoder wired in red, green, blue order.
     """
 
     def __init__(self, device=None, num_strips: int = 6,
                  start_channel: int = 1, brightness: float = 1.0,
-                 color_order: str = "RGB"):
+                 color_order: str = DEFAULT_COLOR_ORDER):
         order = color_order.strip().upper()
         if sorted(order) != ["B", "G", "R"]:
             raise ValueError(
